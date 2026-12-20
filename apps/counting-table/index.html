@@ -1,0 +1,1095 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>星轨棋盘</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none}body{font-family:Nunito,"PingFang SC",system-ui,sans-serif;background:#172946;color:#f5f1e5;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 9px 12px;min-height:64px}.brand,.actions,#colors,#selection{display:flex;align-items:center;gap:8px}.brand img{width:100px;height:46px}.brand small{font-size:10px;color:#aabbd1;letter-spacing:2px}h1{font-size:23px;line-height:1.2;letter-spacing:.12em;margin:1px 0}button{font:inherit;cursor:pointer;border:1px solid #52627c;background:#233754;color:#f8f4e8;border-radius:12px;min-height:42px;padding:6px 13px;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #d69e40}main{min-height:0;flex:1;display:flex;gap:13px;padding:0 12px 12px}aside{width:130px;display:flex;flex-direction:column;gap:10px;padding:8px 2px 4px 4px;overflow:auto}h2{font-size:16px;margin:0;color:#f7dfa3}#colors{flex-wrap:wrap;gap:0}.swatch{padding:4px;background:none;border:0;width:25%;min-height:40px;display:grid;place-items:center}.swatch svg{width:26px;height:26px;border-radius:50%}.swatch[aria-pressed=true] svg{outline:2px solid #f6ce7f;outline-offset:2px}#trays{display:grid;gap:8px}.tray{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-height:65px;touch-action:none;font-size:12px;background:#243955}.tray svg{width:90px;height:20px;overflow:visible}.tray[aria-pressed=true],#lasso[aria-pressed=true]{border-color:#f5cc80;background:#394662}section{display:flex;flex-direction:column;flex:1;min-width:0;background:#faf7ef;color:#253956;border-radius:20px;overflow:hidden;border:2px solid #d1b57c}#surface{flex:1;min-height:0;position:relative;touch-action:none;background:radial-gradient(ellipse at 50% 38%,#fffdf6,#f6f1e5)}#board{width:100%;height:100%;display:block;touch-action:none}#empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#898277;font-size:16px;letter-spacing:.04em}#empty[hidden]{display:none}#outline{pointer-events:none;fill:#38a7a51c;stroke:#197d85;stroke-width:2;stroke-dasharray:7 4}footer{min-height:54px;padding:4px 12px;border-top:1px solid #ded6c7;display:flex;align-items:center;justify-content:space-between;gap:5px;color:#625d52;font-size:12px;background:#f4efe4}footer button{color:#29435d;border-color:#cfbf9f;background:#fffaf0;font-size:13px}#selection[hidden]{display:none}
+@media(max-height:650px){aside{gap:5px}.tray{min-height:46px}#trays{gap:5px}header{min-height:52px;padding-block:4px}}
+@media(orientation:portrait){main{flex-direction:column}aside{width:100%;flex-direction:row;align-items:center;padding:0;overflow:visible}aside h2{display:none}#colors{width:68px}.swatch{width:50%}#trays{display:flex;flex:1}.tray{min-width:0;padding:3px}.tray svg{width:100%;max-width:76px}#lasso{padding:5px}section{min-height:0}}
+
+body{background:linear-gradient(125deg,#273d94,#4c63c8 49%,#735fd1)}
+header{border-bottom:2px solid #ffd768;margin-bottom:8px}.brand small{color:#fff3b7}h2{color:#fff2a8}
+button,.tray{background:#fff;color:#334274;border-color:#c6d5f5;font-weight:650}.tray[aria-pressed=true],#lasso[aria-pressed=true]{background:#fff3b7;border-color:#ffd768;color:#273d94}
+.swatch{background:none}.swatch[aria-pressed=true] svg{outline-color:#ffd768}
+section{border-color:#ffd768}#surface{background:linear-gradient(105deg,#fff5df,#ffedce)}
+#board{max-width:100%;margin:auto}#empty{display:none}
+#music-toggle{min-height:44px;white-space:nowrap}
+@media(max-width:520px){.brand img{display:none}header{padding-inline:8px}.actions{gap:4px}.actions button{padding-inline:7px}h1{font-size:19px}}
+
+/* Daily practice shares the original wooden work surface. */
+:root{--ink:#27245f;--indigo:#4139b1;--lavender:#e8e3ff;--cream:#fffdf7;--gold:#ffd768;--gap:12px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d48a1c;outline-offset:3px}
+button:active:not(:disabled){transform:translateY(1px)}
+header{flex-shrink:0;min-height:68px;padding:10px 20px 10px 14px}
+main{gap:var(--gap)}
+main>aside:first-child{width:118px;flex-shrink:0}
+button{min-height:44px}
+#colors{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:0}
+.swatch{width:100%;min-height:44px}
+#trays{grid-template-columns:minmax(0,1fr);min-width:0}
+.tray{min-width:0;padding:6px 4px}
+.tray svg{max-width:100%}
+section{flex:1;min-width:220px}
+#surface{display:flex;align-items:center;justify-content:center;background:linear-gradient(105deg,#fff5df,#ffedce)}
+#board{width:100%;height:100%;max-height:100%;aspect-ratio:1}
+footer{flex-shrink:0;min-height:48px;flex-wrap:wrap;padding:4px 8px}
+#hint{flex:1;min-width:120px;line-height:1.5;font-size:11px}
+#selection{gap:4px;flex-wrap:wrap}
+#selection button{padding:4px 8px;min-height:44px}
+#practice{width:clamp(268px,28vw,360px);flex-shrink:0;background:var(--cream);border:2px solid var(--gold);border-radius:22px;color:var(--ink);padding:18px 18px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;user-select:text;-webkit-user-select:text}
+.practice-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#practice h2{color:var(--ink);font-size:27px;letter-spacing:.02em}
+#practice .icon-button{font-size:23px;padding:0;width:44px;height:44px;background:transparent;border:0;color:#6d6590;font-weight:400}
+#practice-progress{display:flex;list-style:none;padding:0;margin:0 0 10px;position:relative;justify-content:space-between;gap:8px;flex-shrink:0}
+#practice-progress:before{content:'';position:absolute;top:24px;left:30px;right:30px;height:2px;background:#d9d2ef}
+#practice-progress li{position:relative;z-index:1}
+#practice .progress-step{padding:0;display:flex;flex-direction:column;gap:5px;align-items:center;background:transparent;border:0;min-width:52px;color:var(--ink);font-size:16px;opacity:1}
+.progress-step span:first-child{width:48px;height:48px;border:2px solid #8a81c3;border-radius:50%;display:grid;place-items:center;background:var(--cream);font-size:23px;font-weight:750}
+.progress-step[aria-current] span:first-child{background:var(--indigo);border-color:var(--indigo);color:white}
+.progress-step.completed span:first-child{border-color:#59827b;color:#347569;background:#e9f3ed}
+#practice-question{display:flex;flex-direction:column;align-items:stretch;gap:12px;flex:1}
+.question-tag{align-self:center;padding:6px 16px;background:var(--lavender);border-radius:14px;font-size:17px;font-weight:650;white-space:nowrap}
+.equation{text-align:center;font-size:clamp(36px,4.4vw,62px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.04em;padding:6px 0 0}
+#answer-form{display:flex;flex-direction:column;margin:0}
+#answer{width:100%;height:66px;border:3px solid var(--indigo);border-radius:18px;background:white;color:var(--ink);font:700 34px/1.2 "PingFang SC",system-ui,sans-serif;text-align:center;user-select:text;-webkit-user-select:text;caret-color:var(--indigo);padding:5px 12px;min-width:0}
+#answer::placeholder{font-size:23px;font-weight:600;color:#888295}
+#answer[aria-invalid=true]{border-color:#ad623c}
+#practice .primary,dialog .primary{background:linear-gradient(130deg,#4940bc,#322c91);color:white;border:1px solid #3d36a1;min-height:56px;border-radius:17px;font-weight:750;font-size:21px;width:100%;padding:9px 12px}
+#practice .primary:disabled{opacity:.55}
+.answer-feedback{height:27px;min-height:27px;margin:5px 0 7px;font-size:14px;line-height:1.5;text-align:center;color:#975133}
+.answer-feedback[data-kind=correct]{color:#246d5e}
+.answer-feedback[data-kind=revealed]{color:#60557c}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:auto;padding-top:4px}
+#practice .keypad button{background:var(--lavender);color:var(--ink);border:0;border-radius:14px;font-size:30px;min-height:53px;padding:4px 0;font-variant-numeric:tabular-nums}
+#practice .keypad .key-clear{font-size:15px;font-weight:500}
+.keypad.inactive{opacity:.4}
+#practice .keypad button:disabled{opacity:1}
+.question-actions{display:flex;justify-content:space-between;gap:8px;margin-top:0}
+#practice .text-button{border:0;background:transparent;color:#51467b;font-size:15px;min-height:44px;padding:5px 10px}
+#practice-welcome,#practice-done{display:flex;flex-direction:column;justify-content:center;text-align:center;flex:1;gap:14px;padding:14px 0}
+#practice h3{font-size:23px;line-height:1.5;margin:0;font-weight:750}
+#practice p{line-height:1.7}
+#practice-welcome p,#practice-done p{font-size:16px;color:#6d627d;margin:0}
+#practice .quiet{font-size:13px;color:#776e88}
+.welcome-art{display:flex;justify-content:center;align-items:center;gap:16px;margin:0 0 24px}
+.welcome-art span{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;background:var(--lavender);color:var(--indigo);font-size:37px;font-weight:750}
+.welcome-art b{color:#c39a47;font-weight:500;font-size:30px}
+.done-mark{align-self:center;display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:#e9f3ed;color:#347569;font-size:45px;margin-bottom:10px}
+#practice-storage{font-size:12px;margin:0;color:#8d492e;border-top:1px solid #ead4be;padding-top:8px}
+#practice-storage button{margin-left:5px;min-height:44px}
+dialog{border:2px solid var(--gold);border-radius:24px;padding:22px;width:min(420px,calc(100% - 32px));color:var(--ink);background:var(--cream);font:inherit}
+dialog::backdrop{background:#1d204b77}
+.settings-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:16px}
+.settings-heading h2{color:var(--ink);font-size:24px}
+.settings-heading button{border:0;background:transparent;font-size:26px;padding:0;width:44px;height:44px}
+dialog label{display:block;margin:0 0 8px;font-weight:650}
+dialog select{width:100%;min-height:48px;padding:8px 12px;border:1px solid #9c91be;border-radius:12px;font:inherit;color:var(--ink);background:white}
+dialog p{font-size:14px;line-height:1.7;color:#665d77}
+.settings-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.settings-actions button{flex:1;white-space:nowrap;min-height:48px}
+.settings-actions .primary{font-size:16px;min-height:48px}
+@media(min-width:760px) and (max-height:850px){
+ header{min-height:58px;padding-block:6px}main{gap:9px;padding:0 9px 9px}main>aside:first-child{width:105px}
+ #practice{padding:10px 14px;gap:6px;width:275px}#practice h2{font-size:24px}#practice-progress{margin-bottom:4px}
+ .progress-step span:first-child{width:44px;height:44px}.progress-step span:last-child{font-size:14px}#practice-progress:before{top:22px}
+ #practice-question{gap:6px}.question-tag{display:none}.equation{font-size:42px;padding:2px 0}
+ #answer{height:56px;font-size:30px}#practice .primary{min-height:48px;font-size:19px}.answer-feedback{height:24px;min-height:24px;margin:2px 0 3px;font-size:13px}
+ #practice .keypad button{min-height:44px;font-size:26px}.keypad{gap:6px}#practice .text-button{font-size:14px}
+}
+@media(orientation:portrait) and (min-width:700px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:78px minmax(0,1fr)}
+ main>aside:first-child{grid-column:1/-1;width:100%;height:78px;flex-direction:row;align-items:center;gap:12px}
+ main>aside:first-child h2{display:block}#colors{width:176px;flex-shrink:0;grid-template-columns:repeat(4,44px)}#colors .swatch{width:100%;min-height:44px}
+ #trays{display:flex;flex:1}#trays .tray{height:68px;flex:1;padding:5px}#trays .tray svg{width:70px}
+ section{grid-column:1;grid-row:2}#practice{grid-column:2;grid-row:2;width:auto}
+ #practice{padding:12px;gap:8px}#practice-question{gap:7px}#practice .equation{font-size:43px}#practice h2{font-size:25px}
+ #practice .keypad button{min-height:48px}#practice .primary{min-height:50px;font-size:19px}
+ .question-tag{font-size:15px;padding:4px 12px}#answer{height:58px}.answer-feedback{height:24px;min-height:24px;margin:3px 0 5px}
+}
+@media(max-width:699px){
+ html,body{height:auto;min-height:100%;overscroll-behavior:auto}header{position:relative;gap:8px;padding:8px;min-height:60px}
+ .brand img{display:none}.brand small{font-size:9px;letter-spacing:.05em}h1{font-size:19px}.actions{gap:4px}.actions button{padding:5px 7px;font-size:12px;min-height:44px}
+ main{flex-direction:column;overflow:visible;min-height:0;padding:0 8px 12px;gap:10px}
+ main>aside:first-child{width:100%;height:auto;flex-direction:row;align-items:center;padding:0;gap:7px;overflow:visible}
+ main>aside:first-child h2{display:none}#colors{width:88px;flex-shrink:0;grid-template-columns:repeat(2,44px)}.swatch{width:100%;min-height:44px;padding:4px}.swatch svg{width:23px;height:23px}
+ #trays{display:flex;flex:1;min-width:0;gap:5px}#trays .tray{padding:4px 1px;font-size:10px;min-height:72px;min-width:0;flex:1}#trays .tray svg{width:100%;max-width:65px}
+ #lasso{padding:5px;font-size:12px}section{flex:none;min-width:0;overflow:hidden}#surface{height:auto;aspect-ratio:1}#board{height:auto;width:100%;aspect-ratio:1}
+ #practice{width:100%;padding:16px;overflow:visible;gap:8px}.practice-heading h2{font-size:25px}#practice-progress{margin:0 auto 8px;width:min(320px,100%)}
+ #practice-question{gap:8px}#practice .equation{font-size:50px}#answer{max-width:420px;align-self:center}#answer-form{align-items:stretch}.answer-feedback{height:26px}
+ #practice .keypad{margin-top:0}#practice .keypad button{min-height:54px}#practice-welcome,#practice-done{padding:20px 0}
+}
+.actions .mode-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;background:#fff3b7;color:#334274;border:1px solid #ffd768;border-radius:12px;text-decoration:none;font-weight:650;white-space:nowrap}
+.actions .mode-link:focus-visible{outline:3px solid #d69e40;outline-offset:3px}
+@media(max-width:520px){.actions .mode-link{padding:5px 7px;font-size:12px}}
+#practice{align-items:stretch}
+#practice-question{min-width:0;width:100%}
+#round-picker{width:76px;max-width:76px;min-height:44px;padding:4px;border:1px solid #c7bfdf;border-radius:8px;background:#fffdf7;color:#51467b;font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;flex-shrink:0}
+#practice .equation[data-terms="3"]{font-size:clamp(24px,2.8vw,38px);letter-spacing:-.03em}
+#practice .equation[data-terms="4"]{font-size:clamp(20px,2.3vw,31px);letter-spacing:-.035em}
+
+/* Standalone problem card: the physical table is the child's work surface. */
+body.questions-only{margin:0;height:auto;min-height:100svh;overflow:auto;overscroll-behavior:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:"PingFang SC","Hiragino Sans GB",system-ui,sans-serif}
+.questions-only button,.questions-only a{-webkit-tap-highlight-color:transparent}
+.questions-header{width:min(100%,560px);align-self:center;min-height:56px;border:0;margin:0;padding:8px 20px;display:flex;justify-content:space-between;align-items:center}
+.questions-header a{display:inline-flex;align-items:center;min-height:44px;color:#fff3b7;text-decoration:none;font-size:15px;font-weight:650}
+.questions-header a:focus-visible{outline:3px solid #ffd768;outline-offset:3px}
+.questions-header span{color:#eeeaff;font-size:13px}
+main.questions-layout{width:100%;display:flex;flex:1;flex-direction:column;gap:0;padding:0 12px 12px;min-height:0}
+.questions-only #practice{width:100%;max-width:536px;align-self:center;flex:1;padding:16px 20px 12px;gap:10px;overflow:visible;min-height:0;box-shadow:0 10px 36px #191b5833}
+.questions-only .practice-heading{flex-shrink:0}
+.questions-only .practice-heading h1{color:var(--ink);font-size:27px;line-height:1.3;letter-spacing:.02em;margin:0}
+.questions-only #practice h2{font-size:22px;line-height:1.55;letter-spacing:0;margin:0}
+.questions-only #practice-progress{width:min(100%,350px);align-self:center;margin:0 0 6px}
+.questions-only #practice-question{gap:9px;flex:1}
+.questions-only .question-tag{display:none}
+.questions-only .equation{font-size:clamp(38px,12vw,64px);padding:10px 0 8px;font-weight:800;line-height:1.25}
+.questions-only #answer{height:64px;font-size:35px;border-radius:17px}
+.questions-only .answer-feedback{height:25px;min-height:25px;margin:4px 0 7px;font-size:14px;white-space:nowrap}
+.questions-only #practice .primary{min-height:54px;font-size:21px}
+.questions-only .keypad{margin-top:auto;padding-top:8px;gap:8px}
+.questions-only #practice .keypad button{min-height:54px;font-size:30px;border-radius:13px}
+.questions-only #practice .keypad .key-clear{font-size:15px}
+.questions-only .question-actions{margin-top:0}
+.questions-only #practice .text-button{font-size:14px;min-height:44px}
+.questions-only #practice-welcome,.questions-only #practice-done{min-height:420px;gap:20px;justify-content:center;padding:24px 0}
+.questions-only #practice-welcome p,.questions-only #practice-done p{font-size:15px}
+.questions-only .welcome-art{margin-bottom:14px}
+@media(max-height:750px) and (orientation:portrait){
+ .questions-header{min-height:48px;padding:2px 18px}.questions-only #practice{padding:10px 16px 8px;gap:6px}
+ .questions-only #practice-progress{margin-bottom:0}.questions-only #practice-question{gap:5px}
+ .questions-only .equation{font-size:43px;padding:3px 0}.questions-only #answer{height:54px;font-size:30px}
+ .questions-only .answer-feedback{height:23px;min-height:23px;margin:2px 0 4px;font-size:13px}
+ .questions-only #practice .primary{min-height:48px;font-size:19px}.questions-only #practice .keypad button{min-height:45px;font-size:27px}
+ .questions-only .keypad{gap:6px;padding-top:4px}.questions-only #practice-welcome,.questions-only #practice-done{min-height:350px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .questions-header{min-height:44px;padding-block:0;width:min(100%,780px)}
+ .questions-only #practice{max-width:756px;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 24px;align-content:start}
+ .questions-only .practice-heading{grid-column:1}.questions-only .practice-heading h1{font-size:24px}
+ .questions-only #practice-progress{grid-column:2;grid-row:1;width:100%;margin:0;align-self:center}
+ .questions-only #practice-progress:before{display:none}
+ .questions-only #practice .progress-step{flex-direction:row;gap:4px;min-height:44px;min-width:0}
+ .questions-only .progress-step span:first-child{width:32px;height:32px;font-size:19px}
+ .questions-only .progress-step span:last-child{font-size:12px}
+ .questions-only #practice-question{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 24px;align-items:start}
+ .questions-only .equation{grid-column:1;font-size:43px;align-self:center;padding:2px 0}
+ .questions-only #answer-form{grid-column:1;grid-row:2}
+ .questions-only .keypad{grid-column:2;grid-row:1/3;padding-top:0;margin-top:0;align-self:stretch}
+ .questions-only #practice .keypad button{min-height:44px;font-size:27px}.questions-only .keypad{gap:6px}
+ .questions-only #answer{height:48px;font-size:28px}.questions-only .answer-feedback{height:23px;min-height:23px;margin:2px 0 4px;font-size:13px}
+ .questions-only #practice .primary{min-height:44px;font-size:18px}
+ .questions-only .question-actions{grid-column:1/-1}
+ .questions-only #practice-progress{margin-bottom:0}.questions-only #practice-welcome,.questions-only #practice-done{grid-column:1/-1;min-height:220px;padding:0;gap:10px}
+ .questions-only #practice-storage{grid-column:1/-1}
+ .questions-only .welcome-art{display:none}
+}
+.questions-only #practice h2{display:block}
+.questions-only #practice .equation[data-terms="3"]{font-size:clamp(27px,8.6vw,44px);letter-spacing:-.035em}
+.questions-only #practice .equation[data-terms="4"]{font-size:clamp(23px,7vw,36px);letter-spacing:-.035em}
+
+.questions-only main>aside:first-child,.questions-only main>section,.questions-only #undo,.questions-only #clear{display:none}
+.questions-only header{width:min(100%,556px);align-self:center}
+.questions-only #practice{grid-column:auto;grid-row:auto}
+@media(max-width:540px){.brand small{display:none}.brand h1{font-size:17px;white-space:nowrap}.actions button{white-space:nowrap}header{flex-wrap:wrap}}
+</style></head><body>
+<header><div class="brand"><div><small>亲子算术</small><h1>星轨棋盘</h1></div></div>
+<div class="actions"><button type="button" id="mode" class="mode-link">只出题</button><button id="undo" disabled>↶ 撤销</button><button id="clear" disabled>清桌</button></div></header>
+<main><aside><h2>棋盒</h2><div id="colors" aria-label="棋子颜色"></div><div id="trays"></div><button id="lasso" aria-pressed="false">▭ 框选</button></aside>
+<section><div id="surface"><svg id="board" viewBox="0 0 640 640" preserveAspectRatio="xMidYMid meet" aria-label="摆棋桌面"><defs id="defs"></defs><rect x="8" y="8" width="624" height="624" rx="13" fill="#f2d59c" stroke="#c79b63" stroke-width="3"/><g id="grid" stroke="#896b46" stroke-width="1.15" fill="none"></g><g id="pieces"></g><g id="preview" pointer-events="none" aria-hidden="true"></g><path id="outline"/></svg><div id="empty" hidden></div></div><footer><span id="hint" role="status"></span><div id="selection"><button id="group">编为一组</button><button id="fold">收成十框</button><button id="remove">收回</button></div></footer></section>
+<aside id="practice" aria-label="每日数学练习">
+  <div class="practice-heading"><h2>今日挑战</h2><select id="round-picker" aria-label="回看题组" hidden></select><button id="practice-settings" class="icon-button" aria-label="练习设置" title="练习设置">⚙</button></div>
+  <ol id="practice-progress" aria-label="三题进度"></ol>
+  <div id="practice-welcome">
+    <div class="welcome-art" aria-hidden="true"><span>2</span><b>＋</b><span>1</span></div>
+    <h3>每组，三道题。</h3><p>两道巩固，一道挑战。</p>
+    <button id="practice-start" class="primary">开始挑战</button>
+    <p class="quiet">摆一摆，算一算，再填答案。</p>
+  </div>
+  <div id="practice-question" hidden>
+    <div id="question-tag" class="question-tag"></div>
+    <div id="equation" class="equation" aria-label="题目"></div>
+    <form id="answer-form" novalidate>
+      <label class="sr-only" for="answer">输入答案</label>
+      <input id="answer" type="text" inputmode="none" pattern="[0-9]*" autocomplete="off" maxlength="3" placeholder="输入答案" enterkeyhint="done" aria-describedby="answer-feedback">
+      <p id="answer-feedback" class="answer-feedback" role="status" aria-live="polite"></p>
+      <button id="answer-submit" type="submit" class="primary">提交答案</button>
+    </form>
+    <div id="keypad" class="keypad" aria-label="数字键盘"></div>
+    <div class="question-actions"><button id="answer-reveal" class="text-button">查看答案</button><button id="question-swap" class="text-button">换一道</button></div>
+  </div>
+  <div id="practice-done" hidden>
+    <div class="done-mark" aria-hidden="true">✓</div><h3 id="round-result-title">这组完成了。</h3>
+    <p>继续挑战，或回看这组的摆法。</p><button id="practice-next-round" class="primary">再挑战三题</button><button id="practice-free" class="text-button">自由摆棋</button>
+  </div>
+  <button id="practice-return" class="text-button" hidden>回到今日练习</button>
+  <p id="practice-storage" role="status" hidden></p>
+</aside></main>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><form method="dialog">
+  <div class="settings-heading"><h2 id="settings-title">练习设置</h2><button value="close" aria-label="关闭设置">×</button></div>
+  <label for="practice-level">巩固题起点</label><select id="practice-level"><option value="0">20以内加减</option><option value="1">50以内跨十</option><option value="2">两位数加减</option><option value="3">两位数进退位</option><option value="4">三数连加减</option><option value="5">四数连加减</option></select>
+  <p>每天从设定起点开始。同一天两道巩固题首次答对，下一组就加难；遇到困难会先巩固。算式与结果保持在100以内。</p>
+  <p class="quiet">题目和棋局保存在这台设备的浏览器中。</p>
+  <div class="settings-actions"><button id="practice-export" type="button">导出练习记录</button><button id="settings-save" class="primary" value="save">保存设置</button></div>
+</form></dialog><script>
+(()=>{
+'use strict';
+const $ = id => document.getElementById(id);
+const board = $('board'), layer = $('pieces');
+const NS = 'http://www.w3.org/2000/svg';
+const paint = [
+  {name:'黑棋', stops:['#67696c','#343638','#151618'], edge:'#202123'},
+  {name:'白棋', stops:['#ffffff','#faf9f5','#d7d5ce'], edge:'#97968e'},
+  {name:'蓝棋', stops:['#b9f7ff','#40a9ed','#1b4eae'], edge:'#22469c'},
+  {name:'红棋', stops:['#ffdec5','#ff735a','#bb313c'], edge:'#9b2332'}
+];
+const shapes = [[1,1,'一颗'],[5,5,'五颗一排'],[10,5,'十颗（5＋5）']];
+const W=640,H=640,STEP=32,KEY='orbit-offline-board-v1';
+const FIRST=32,LAST=608,WOOD_EDGE=8;
+function outsideBoard(p){
+  return p.x<WOOD_EDGE||p.x>W-WOOD_EDGE||p.y<WOOD_EDGE||p.y>H-WOOD_EDGE;
+}
+const onGrid=n=>Math.max(FIRST,Math.min(LAST,FIRST+Math.round((n-FIRST)/STEP)*STEP));
+const grid=$('grid');
+for(let i=0;i<19;i++){
+  const a=FIRST+i*STEP;
+  svg('path',{d:'M'+FIRST+' '+a+'H'+LAST+' M'+a+' '+FIRST+'V'+LAST},grid);
+}
+for(const i of [3,9,15])for(const j of [3,9,15])
+  svg('circle',{cx:FIRST+i*STEP,cy:FIRST+j*STEP,r:3.8,fill:'#735335',stroke:'none'},grid);
+let items=[], serial=0, color=0, tray=0, mode='move', selected=new Set(), gesture=null, history=[];
+function svg(tag,attrs,parent){
+  const node=document.createElementNS(NS,tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+  if(parent)parent.append(node);
+  return node;
+}
+let layoutVersion=5;
+function store(){
+  let saved=true;
+  try{localStorage.setItem(KEY,JSON.stringify({version:layoutVersion,items,serial,color}));}catch{saved=false}
+  window.dispatchEvent(new CustomEvent('counting-board-change',{detail:{saved}}));
+}
+try {
+  const saved=JSON.parse(localStorage.getItem(KEY));
+  if(saved && Array.isArray(saved.items) && Number.isInteger(saved.serial)){
+    layoutVersion=saved.version>=5?5:4;items=saved.items;
+    if(!saved.version || saved.version<2){
+      const groups=new Map();
+      for(const p of items){
+        const key=p.g||('single'+p.id);
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(p);
+      }
+      for(const pack of groups.values()){
+        const min=Math.min(...pack.map(p=>p.x)), max=Math.max(...pack.map(p=>p.x));
+        const start=Math.min(onGrid(FIRST+min*(LAST-FIRST)/960),LAST-(max-min));
+        for(const p of pack){p.x=onGrid(start+p.x-min);p.y=onGrid(p.y)}
+      }
+    }
+    serial=saved.serial;color=paint[saved.color]?saved.color:0;
+    if((saved.version||1)<3){
+      const groups=new Map();
+      for(const p of items)if(p.g){
+        if(!groups.has(p.g))groups.set(p.g,[]);
+        groups.get(p.g).push(p);
+      }
+      for(const pack of groups.values()){
+        if(pack.length!==10)continue;
+        pack.sort((a,b)=>a.x-b.x);
+        const {x,y}=pack[0];
+        if(!pack.every((p,i)=>p.y===y&&p.x===x+i*STEP))continue;
+        const top=Math.min(y,LAST-STEP);
+        pack.forEach((p,i)=>{p.x=x+(i%5)*STEP;p.y=top+Math.floor(i/5)*STEP});
+      }
+    }
+    if((saved.version||1)<4){
+      const oldColors=[0,1,3,2,3,3,3,2];
+      const convert=c=>oldColors[c]??0;
+      for(const p of items){
+        if(p.colors)p.colors=p.colors.map(convert);
+        else if(!p.hole)p.c=convert(p.c);
+      }
+      color=0;
+      store();
+    }
+  }
+}catch{}
+const snapshot=()=>JSON.stringify(items);
+function commit(before){
+  if(before!==snapshot()){history.push(before);if(history.length>80)history.shift();store();}
+  render();
+}
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+function createPack(n,cols,x,y,colors){
+  const width=(cols-1)*STEP,height=(Math.ceil(n/cols)-1)*STEP;
+  const left=clamp(onGrid(x-width/2),FIRST,LAST-width),top=clamp(onGrid(y-height/2),FIRST,LAST-height);
+  const group=n>1?serial+1:0;
+  return Array.from({length:n},(_,i)=>({id:serial+2+i,g:group,x:left+i%cols*STEP,y:top+Math.floor(i/cols)*STEP,c:colors[i]}));
+}
+let previewPoint={x:320,y:320},notice='';
+function groupKey(p){return p.g?'g'+p.g:'p'+p.id}
+function placementError(state,changed){
+  const groups=new Map(),occupied=new Map();
+  for(const p of state){
+    const key=groupKey(p),cell=p.x+','+p.y;
+    if(occupied.has(cell)&&(changed.has(p.id)||changed.has(occupied.get(cell))))return '这个交叉点已经有棋子了';
+    occupied.set(cell,p.id);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(p);
+  }
+  const areas=Array.from(groups.values(),pack=>({
+    b:bounds(pack),changed:pack.some(p=>changed.has(p.id)),group:!!(pack[0].g||pack[0].colors)
+  }));
+  for(let i=0;i<areas.length;i++)for(const other of areas.slice(i+1)){
+    const a=areas[i];
+    if(!a.changed&&!other.changed)continue;
+    const gap=a.group&&other.group?STEP:0;
+    if(a.b.left<other.b.right+gap&&a.b.right+gap>other.b.left&&a.b.top<other.b.bottom+gap&&a.b.bottom+gap>other.b.top)
+      return gap?'两组之间留一行或一列空格':'这里已经有棋子了';
+  }
+  return '';
+}
+function dropPlan(pack,rest,{dock=true,reserve=false}={}){
+  const placed=pack.map(p=>({...p})), taken=new Set();
+  let nextId=Math.max(serial,...placed.map(p=>p.id));
+  if(dock){
+    for(const p of placed){
+      if(p.hole||p.colors)continue;
+      const seat=rest.find(q=>q.hole&&q.x===p.x&&q.y===p.y&&!taken.has(q.id));
+      if(seat){p.g=seat.g;taken.add(seat.id)}
+    }
+  }
+  if(reserve&&taken.size&&taken.size!==placed.length)return {error:'请对准整排空位，或用单颗补位'};
+  if(reserve&&!taken.size&&placed.length>1&&placed.length<10){
+    const first=placed[0],top=first.y===LAST?LAST-STEP:first.y;
+    const cells=new Set(placed.map(p=>p.x+','+p.y));
+    for(let row=0;row<2;row++)for(let col=0;col<5;col++){
+      const x=first.x+col*STEP,y=top+row*STEP;
+      if(!cells.has(x+','+y))placed.push({id:++nextId,g:first.g,x,y,hole:true});
+    }
+  }
+  const state=rest.filter(p=>!taken.has(p.id)).concat(placed);
+  return {state,nextId,error:placementError(state,new Set(placed.map(p=>p.id)))};
+}
+function accept(plan){
+  if(plan.error){notice=plan.error;return false}
+  items=plan.state;serial=Math.max(serial,plan.nextId);notice='';return true;
+}
+function trayPlan(at){
+  const [n,cols]=shapes[tray],pack=createPack(n,cols,at.x,at.y,Array(n).fill(color));
+  return {pack,plan:dropPlan(pack,items,{reserve:true})};
+}
+function drawPreview(){
+  const ghost=$('preview');ghost.replaceChildren();
+  if(mode!=='place')return;
+  const {pack,plan}=trayPlan(previewPoint);
+  for(const p of pack){
+    const el=svg('g',{transform:'translate('+p.x+' '+p.y+')'},ghost);
+    svg('use',{href:'#stone'+color,opacity:plan.error ? .23 : .48},el);
+    svg('circle',{r:14.7,fill:'none',stroke:plan.error?'#a84135':'#355f83','stroke-width':1.6,'stroke-dasharray':'3 3'},el);
+    if(plan.error)svg('path',{d:'M-7 7L7 -7',stroke:'#9c3f35','stroke-width':1.8},el);
+  }
+}
+function armTray(i){
+  tray=i;mode='place';notice='';selected.clear();
+  previewPoint={x:320,y:320};
+  if(trayPlan(previewPoint).plan.error){
+    for(let y=FIRST;y<=LAST;y+=STEP)for(let x=FIRST;x<=LAST;x+=STEP){
+      if(!trayPlan({x,y}).plan.error){previewPoint={x,y};return}
+    }
+  }
+}
+paint.forEach(({name,stops,edge},i)=>{
+  const stone=svg('g',{id:'stone'+i},$('defs'));
+  {
+    const grad=svg('radialGradient',{id:'ink'+i,cx:'32%',cy:'24%',r:'82%'},$('defs'));
+    stops.forEach((t,j)=>svg('stop',{offset:j/(stops.length-1),'stop-color':t},grad));
+    svg('circle',{r:14,fill:'url(#ink'+i+')',stroke:edge,'stroke-width':1.3},stone);
+  }
+  const b=document.createElement('button');b.className='swatch';b.setAttribute('aria-label',name);b.title=name;
+  const icon=svg('svg',{viewBox:'-16 -16 32 32','aria-hidden':true},b);
+  svg('use',{href:'#stone'+i},icon);
+  b.onclick=()=>{color=i;store();render()};$('colors').append(b);
+});
+shapes.forEach(([n,cols,label],i)=>{
+  const b=document.createElement('button');b.className='tray';b.dataset.tray=i;b.setAttribute('aria-label',label);
+  const icon=svg('svg',{viewBox:'0 0 100 22'},b);
+  for(let j=0;j<n;j++){
+    const x=50+(j%cols-(cols-1)/2)*9,y=11+(Math.floor(j/cols)-(Math.ceil(n/cols)-1)/2)*9;
+    svg('use',{href:'#stone0',transform:'translate('+x+' '+y+') scale(.27)'},icon);
+  }
+  b.append(document.createTextNode(label));$('trays').append(b);
+  b.onpointerdown=e=>{if(gesture||e.button!==0)return;armTray(i);begin(e,{kind:'tray'});render()};
+  b.onclick=e=>{if(e.detail===0){armTray(i);render()}};
+});
+function point(e){
+  const p=board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+  return p.matrixTransform(board.getScreenCTM().inverse());
+}
+function bounds(a){
+  return {left:Math.min(...a.map(p=>p.x-(p.colors?59:15))),right:Math.max(...a.map(p=>p.x+(p.colors?59:15))),
+    top:Math.min(...a.map(p=>p.y-15)),bottom:Math.max(...a.map(p=>p.y+15))};
+}
+// Empty seats belong to the group, so dragging its border also moves its vacancies.
+function vacanciesFor(pack){
+  return pack.filter(p=>p.g && !p.hole && !p.colors).map(p=>({
+    id:++serial,g:p.g,x:p.x,y:p.y,hole:true
+  }));
+}
+function snapMoved(g){
+  for(const axis of ['x','y']){
+    const start=g.orig.map(v=>v[axis]);
+    const delta=g.chosen[0][axis]-start[0];
+    const shift=clamp(Math.round(delta/STEP)*STEP,FIRST-Math.min(...start),LAST-Math.max(...start));
+    g.chosen.forEach((v,i)=>{v[axis]=start[i]+shift});
+  }
+  const ids=new Set(g.chosen.map(v=>v.id));
+  return accept(dropPlan(g.chosen,items.filter(v=>!ids.has(v.id)),{dock:!g.grip}));
+}
+function render(){
+  layer.replaceChildren();
+  board.style.cursor=gesture?.kind==='move'?(gesture.grip||gesture.chosen.length>1?'grabbing':'pointer'):mode==='select'?'crosshair':'default';
+  const groups=new Map();
+  for(const p of items)if(p.g){if(!groups.has(p.g))groups.set(p.g,[]);groups.get(p.g).push(p)}
+  for(const [g,arr] of groups){
+    if(arr.length<2&&!arr[0].hole)continue;
+    const b=bounds(arr),active=gesture?.grip===g;
+    const frame={x:b.left-3,y:b.top-3,width:b.right-b.left+6,height:b.bottom-b.top+6,rx:10};
+    const h=svg('g',{'data-grip':g,cursor:active?'grabbing':'grab'},layer);
+    svg('title',{},h).textContent='拖动框边，移动整组';
+    svg('rect',{...frame,fill:'none',stroke:'transparent','stroke-width':18,
+      'pointer-events':mode==='move'?'stroke':'none'},h);
+    svg('rect',{...frame,fill:active?'#ffffff18':'none',stroke:active?'#715981':'#a88b9c',
+      'stroke-width':active?2:1.3,'stroke-dasharray':active?'none':'5 4','pointer-events':'none'},h);
+  }
+  for(const p of items){
+    if(p.hole){
+      const near=gesture?.kind==='move'&&!gesture.grip&&gesture.chosen.some(v=>!v.colors&&!v.hole&&v.g!==p.g&&Math.hypot(v.x-p.x,v.y-p.y)<STEP/2);
+      svg('circle',{cx:p.x,cy:p.y,r:near?16:13.7,fill:near?'#ffe282':'#f5eeff','fill-opacity':.73,stroke:near?'#9b6300':'#7050ba','stroke-width':near?3:2,'stroke-dasharray':'4 3','pointer-events':'none'},layer);
+      continue;
+    }
+    const inSelection=selected.has(p.id);
+    const moving=gesture?.kind==='move'&&gesture.chosen.includes(p);
+    const cursor=mode==='place'?'copy':(inSelection&&selected.size>1?'grab':'pointer');
+    const el=svg('g',{'data-id':p.id,cursor:moving?board.style.cursor:cursor,opacity:(moving&&gesture.discard) ? 0.65 : 1,transform:'translate('+p.x+' '+p.y+')'},layer);
+    if(p.colors){
+      svg('rect',{x:-59,y:-13,width:118,height:26,rx:5,fill:'#e5d1a2',stroke:'#79643e','stroke-width':2},el);
+      svg('path',{d:'M-47 -6H47',stroke:'#faf2db','stroke-width':2},el);
+    }else{
+      svg('circle',{r:16.5,fill:'transparent'},el);
+      svg('circle',{cy:1.6,r:14.2,fill:'#37362d',opacity:.16},el);
+      svg('use',{href:'#stone'+p.c},el);
+    }
+    if(moving&&gesture.detach&&!p.colors)svg('circle',{r:15.7,fill:'none',stroke:'#296c7b','stroke-width':1.8},el);
+    if(selected.has(p.id))svg(p.colors?'rect':'circle',p.colors?{x:-62,y:-17,width:124,height:34,rx:8,fill:'none',stroke:'#138a91','stroke-width':2.8}:{r:16,fill:'none',stroke:'#138a91','stroke-width':2.8},el);
+  }
+  drawPreview();
+  $('empty').hidden=items.length>0||mode!=='move';
+  $('undo').disabled=!history.length;$('clear').disabled=!items.length;
+  $('lasso').setAttribute('aria-pressed',mode==='select');
+  $('selection').hidden=!selected.size;
+  const sel=items.filter(p=>selected.has(p.id));
+  $('group').disabled=sel.length<2||sel.length>10||sel.some(p=>p.colors);
+  $('fold').disabled=sel.length!==10||sel.some(p=>p.colors);
+  $('hint').textContent=notice||(gesture?.discard?'松手收回 · 拖回盘内可继续摆':selected.size?'已选 '+selected.size+' 件 · 拖动选中部分一起移动':mode==='select'?'从一个角拖到对角框选，也可点棋子微调':mode==='place'?'点棋盘放下虚影 · 斜杠表示放不下':'拖棋子拿一颗 · 拖框边搬整组 · 甩出棋盘收回');
+  Array.from($('colors').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===color));
+  Array.from($('trays').children).forEach((b,i)=>{
+    b.setAttribute('aria-pressed',mode==='place'&&i===tray);
+    b.querySelectorAll('use').forEach(dot=>dot.setAttribute('href','#stone'+color));
+  });
+}
+function begin(e,props){notice='';gesture={pointer:e.pointerId,start:point(e),before:snapshot(),...props};e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault()}
+board.onpointerdown=e=>{
+  if(gesture||e.button!==0)return;
+  const p=point(e),id=Number(e.target.closest('[data-id]')?.dataset.id),grip=Number(e.target.closest('[data-grip]')?.dataset.grip);
+  if(mode==='place'){begin(e,{kind:'tapPlace'});previewPoint=p;drawPreview();return}
+  if(mode==='select'&&!grip&&!selected.has(id)){begin(e,{kind:'rectangle',id});return}
+  if(id||grip){
+    const chosen=selected.has(id)?items.filter(v=>selected.has(v.id)):items.filter(v=>grip?v.g===grip:v.id===id);
+    if(!selected.has(id))selected.clear();
+    begin(e,{kind:'move',id,grip,chosen,samples:[{x:p.x,y:p.y,t:e.timeStamp}],orig:chosen.map(v=>({...v})),detach:!grip&&chosen.length===1});
+    render();return;
+  }
+  selected.clear();render();
+};
+// Accept a short outward flick only after the pointer passes the outer playing line.
+function flickedOut(g,p,now){
+  const first=g.samples[0],last=g.samples[g.samples.length-1];
+  const dt=last.t-first.t;
+  if(dt<=0||now-last.t>75)return false;
+  const vx=(last.x-first.x)/dt,vy=(last.y-first.y)/dt;
+  const horizontal=Math.abs(vx)>=Math.abs(vy);
+  const speed=horizontal?vx:vy,position=horizontal?p.x:p.y;
+  return speed<-.8&&position<FIRST-5 || speed>.8&&position>LAST+5;
+}
+function track(e){
+  const g=gesture;
+  if(!g){if(mode==='place'&&e.target.closest?.('#board')){const p=point(e);if(!outsideBoard(p)){previewPoint=p;drawPreview()}}return}
+  if(g.pointer!==e.pointerId)return;
+  const p=point(e),dx=p.x-g.start.x,dy=p.y-g.start.y;
+  if(Math.hypot(dx,dy)>4)g.moved=true;
+  if(!g.moved)return;
+  if(g.kind==='move'){
+    const last=g.samples[g.samples.length-1];
+    if(last.x!==p.x||last.y!==p.y){
+      g.samples=g.samples.filter(v=>e.timeStamp-v.t<=90);
+      g.samples.push({x:p.x,y:p.y,t:e.timeStamp});
+    }
+    g.discard=outsideBoard(p);
+    for(const [i,v] of g.chosen.entries()){v.x=g.orig[i].x+dx;v.y=g.orig[i].y+dy}
+    if(g.detach){
+      if(!g.regrouped){items.push(...vacanciesFor(g.orig));g.regrouped=true}
+      g.chosen[0].g=0;
+    }
+    else if(!g.regrouped){
+      const ids=new Set(g.chosen.map(v=>v.id));
+      const detached=g.orig.filter(v=>v.g&&items.some(other=>other.g===v.g&&!ids.has(other.id)));
+      items.push(...vacanciesFor(detached));
+      const detachedIds=new Set(detached.map(v=>v.id));
+      for(const v of g.chosen)if(detachedIds.has(v.id))v.g=0;
+      g.regrouped=true;
+    }
+    render();
+  }else if(g.kind==='rectangle'){
+    g.rect={left:Math.min(g.start.x,p.x),right:Math.max(g.start.x,p.x),top:Math.min(g.start.y,p.y),bottom:Math.max(g.start.y,p.y)};
+    $('outline').setAttribute('d','M'+g.start.x+' '+g.start.y+'H'+p.x+'V'+p.y+'H'+g.start.x+'Z');
+  }else if((g.kind==='tray'||g.kind==='tapPlace')&&!outsideBoard(p)){
+    previewPoint=p;drawPreview();
+  }
+}
+document.addEventListener('pointermove',track);
+function finish(e,cancel=false){
+  const g=gesture;if(!g||g.pointer!==e.pointerId)return;
+  if(!cancel)track(e);
+  const p=point(e);gesture=null;$('outline').removeAttribute('d');
+  if(cancel){items=JSON.parse(g.before);render();return}
+  if(g.kind==='move'&&g.moved){
+    if(g.discard||flickedOut(g,p,e.timeStamp)){
+      const removed=new Set(g.chosen.map(v=>v.id));
+      items=items.filter(v=>!removed.has(v.id));selected.clear();
+    }else if(!snapMoved(g)){items=JSON.parse(g.before)}
+  }
+  else if(g.kind==='move'&&!g.moved){
+    if(mode==='select'){selected.delete(g.id)}
+    else{
+      const box=items.find(v=>v.id===g.id&&v.colors);
+      if(box){accept(dropPlan(createPack(10,5,box.x,box.y,box.colors),items.filter(v=>v!==box),{dock:false}));selected.clear()}
+    }
+  }else if(g.kind==='rectangle'){
+    if(g.moved){
+      const {left,right,top,bottom}=g.rect;
+      selected=new Set(items.filter(v=>!v.hole&&v.x>=left&&v.x<=right&&v.y>=top&&v.y<=bottom).map(v=>v.id));
+    }
+    else if(g.id)selected.add(g.id);else selected.clear();
+  }else if((g.kind==='tray'||g.kind==='tapPlace')&&!outsideBoard(p)){
+    previewPoint=p;if(accept(trayPlan(p).plan))mode='move';
+  }
+  commit(g.before);
+}
+document.addEventListener('pointerup',e=>finish(e));document.addEventListener('pointercancel',e=>finish(e,true));
+$('lasso').onclick=()=>{if(gesture)return;notice='';mode=mode==='select'?'move':'select';selected.clear();render()};
+function action(fn){if(gesture)return;notice='';const before=snapshot();fn();selected.clear();mode='move';commit(before)}
+function combineSelection(fold){
+  const chosen=items.filter(p=>selected.has(p.id));
+  if(chosen.length<2||chosen.length>10||chosen.some(p=>p.colors)||(fold&&chosen.length!==10))return;
+  const b=bounds(chosen),colors=chosen.map(p=>p.c);
+  const x=onGrid((b.left+b.right)/2),y=onGrid((b.top+b.bottom)/2);
+  const oldGroups=new Set(chosen.map(p=>p.g));
+  const rest=items.filter(p=>!selected.has(p.id));
+  const remainingGroups=new Set(rest.filter(p=>!p.hole).map(p=>p.g));
+  const retained=rest.filter(p=>!p.hole||!oldGroups.has(p.g)||remainingGroups.has(p.g));
+  const pack=fold?[{id:serial+1,g:0,x:clamp(x,96,544),y,colors}]:createPack(colors.length,5,x,y,colors);
+  if(accept(dropPlan(pack,retained,{dock:false,reserve:!fold}))){selected.clear();mode='move'}
+}
+$('group').onclick=()=>{if(!gesture){const before=snapshot();combineSelection(false);commit(before)}};
+$('fold').onclick=()=>{if(!gesture){const before=snapshot();combineSelection(true);commit(before)}};
+$('remove').onclick=()=>action(()=>{const removed=items.filter(v=>selected.has(v.id));
+  const remaining=items.filter(v=>!selected.has(v.id));
+  const live=new Set(remaining.filter(v=>!v.hole).map(v=>v.g));
+  const affected=new Set(removed.map(v=>v.g));
+  items=remaining.filter(v=>!v.hole||!affected.has(v.g)||live.has(v.g)).concat(vacanciesFor(removed.filter(v=>live.has(v.g))));
+});
+$('clear').onclick=()=>action(()=>{items=[]});
+$('undo').onclick=()=>{if(gesture||!history.length)return;notice='';items=JSON.parse(history.pop());selected.clear();mode='move';store();render()};
+// Keep existing ten-frame positions when possible. Relocate a conflicting frame as one unit.
+function upgradeLayout(){
+  if(layoutVersion===5)return;
+  const before=snapshot(),units=new Map(),ordered=[];
+  for(const p of items){
+    const key=groupKey(p);
+    if(!units.has(key))units.set(key,[]);
+    units.get(key).push(p);
+  }
+  for(const unit of units.values()){
+    const members=unit.slice().sort((a,b)=>a.y-b.y||a.x-b.x);
+    for(let start=0;start<members.length;start+=10){
+      const batch=members.slice(start,start+10),isFrame=!!batch[0].g;
+      const cols=isFrame?5:1,rows=isFrame?2:1;
+      const baseX=Math.min(...batch.map(p=>p.x)),baseY=Math.min(...batch.map(p=>p.y));
+      const slots=new Map();
+      if(isFrame){
+        for(const p of batch){
+          const col=(p.x-baseX)/STEP,row=(p.y-baseY)/STEP;
+          const k=row*5+col;
+          if(!Number.isInteger(col)||!Number.isInteger(row)||col<0||col>=5||row<0||row>=2||slots.has(k)){
+            slots.clear();break;
+          }
+          slots.set(k,p);
+        }
+      }
+      if(!slots.size)batch.forEach((p,i)=>slots.set(i,p));
+      const candidates=[];
+      for(let y=FIRST;y<=LAST-(rows-1)*STEP;y+=STEP)for(let x=FIRST;x<=LAST-(cols-1)*STEP;x+=STEP){
+        if(batch[0].colors&&(x<64||x>576))continue;
+        candidates.push({x,y,d:(x-baseX)**2+(y-baseY)**2});
+      }
+      const spot=candidates.sort((a,b)=>a.d-b.d).find(({x,y})=>{
+        const probe=batch[0].colors?{...batch[0],x,y}:{x,y};
+        const extent=bounds([probe,{x:x+(cols-1)*STEP,y:y+(rows-1)*STEP}]);
+        return ordered.every(u=>{
+          const gap=(isFrame||probe.colors)&&u.group?STEP:0;
+          return extent.right+gap<=u.b.left||u.b.right+gap<=extent.left||extent.bottom+gap<=u.b.top||u.b.bottom+gap<=extent.top;
+        });
+      });
+      if(!spot){notice='旧棋局放不下全部十格，可先收回一些棋子再刷新整理';return}
+      const group=start?++serial:batch[0].g,pack=[];
+      for(let k=0;k<cols*rows;k++){
+        const x=spot.x+k%cols*STEP,y=spot.y+Math.floor(k/cols)*STEP;
+        const member=slots.get(k)||{id:++serial,hole:true};
+        pack.push({...member,g:group,x,y});
+      }
+      ordered.push({pack,b:bounds(pack),group:isFrame||!!batch[0].colors});
+    }
+  }
+  items=ordered.flatMap(u=>u.pack);
+  layoutVersion=5;store();
+  if(snapshot()!==before){history.push(before);notice='旧棋局已按十格整理，可撤销'}
+}
+upgradeLayout();
+render();
+
+window.countingBoard = {
+  capture: () => JSON.parse(JSON.stringify({items, serial, color})),
+  restore(saved) {
+    if(gesture)return false;
+    items=JSON.parse(JSON.stringify(saved?.items||[]));
+    serial=saved?.serial||0;color=saved?.color||0;
+    history=[];selected.clear();mode='move';notice='';
+    store();render();return true;
+  },
+  idle: () => !gesture
+};
+
+})();
+</script>
+<script>
+(()=>{
+"use strict";
+// Practice rules are product defaults, not a diagnostic assessment of understanding.
+const LEVELS = ['20以内加减', '50以内跨十', '两位数加减', '两位数进退位', '三数连加减', '四数连加减'];
+const STORAGE_KEY = 'orbit-offline-math-v1';
+const integer = (n, max = 100) => Number.isInteger(n) && n >= 0 && n <= max;
+function dayKey(date = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(date);
+}
+function freshState() {
+  return { version: 1, difficultyVersion: 2, level: 2, lastAdjustment: '', days: {}, freeBoard: null };
+}
+function signature(q) {
+  if (!q.terms) return `${q.a}${q.op}${q.b}`;
+  return q.terms.map((n,i) => (i ? q.operations[i-1] : '') + n).join('');
+}
+function answer(q) {
+  if (!q.terms) return q.op === '+' ? q.a + q.b : q.a - q.b;
+  return q.terms.slice(1).reduce((n,value,i) => q.operations[i] === '+' ? n + value : n - value, q.terms[0]);
+}
+function upgradeState(state) {
+  if (state.difficultyVersion !== 2) {
+    state.level = Math.max(2, state.level);
+    state.difficultyVersion = 2;
+  }
+  return state;
+}
+function pool(level, op) {
+  const result = [];
+  const max = level === 0 ? 20 : level === 1 ? 50 : 100;
+  for (let a = 0; a <= max; a++) for (let b = 0; b <= max; b++) {
+    const q = { a, b, op };
+    const total = answer(q);
+    if (total < 0 || total > max) continue;
+    const exchange = op === '+' ? a % 10 + b % 10 >= 10 : a % 10 < b % 10;
+    if (level === 0) {
+      // Include familiar non-crossing questions alongside making/breaking ten.
+      if (op === '+' && (a > 9 || b > 9 || a + b < 8)) continue;
+      if (op === '-' && (a < 10 || b > 9 || b === 0)) continue;
+    } else if (level === 1) {
+      if (a < 11 || b < 1 || b > 9 || !exchange) continue;
+    } else if (a < 11 || b < 11 || (level === 2 ? exchange : !exchange)) continue;
+    result.push(q);
+  }
+  return result;
+}
+function makeQuestion(level, op, avoid = [], random = Math.random) {
+  const excluded = new Set(avoid);
+  const candidates = pool(level, op);
+  const unseen = candidates.filter(q => !excluded.has(signature(q)));
+  const choices = unseen.length ? unseen : candidates;
+  const pick = values => values[Math.min(values.length - 1, Math.floor(Math.max(0, random()) * values.length))];
+  let raw;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    raw = { ...pick(choices) };
+    if (level >= 4) {
+      raw.terms = [raw.a, raw.b];raw.operations = [raw.op];
+      let total = answer(raw);
+      while (raw.terms.length < (level === 4 ? 3 : 4)) {
+        let operation = random() < 0.5 ? '+' : '-';
+        if ((operation === '+' ? 100-total : total) < 11) operation = operation === '+' ? '-' : '+';
+        const max = operation === '+' ? 100-total : total;
+        const values = Array.from({length:max-10},(_,i)=>i+11);
+        const n=pick(values);raw.terms.push(n);raw.operations.push(operation);
+        total = operation === '+' ? total+n : total-n;
+      }
+    }
+    if (!excluded.has(signature(raw))) break;
+  }
+  return { ...raw, level, input: '', attempts: [], revealed: false, swaps: 0, done: false, board: null };
+}
+function mastered(q) {
+  return q.done && !q.revealed && q.swaps === 0 && q.attempts.length === 1 && q.attempts[0] === answer(q);
+}
+function adjustedLevel(state) {
+  // The configured starting point is refreshed each day; rounds adapt within that day.
+  return state.level;
+}
+function makeRound(state, base, random) {
+  const recent = Object.values(state.days).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7)
+    .flatMap(d => d.questions.map(signature));
+  const firstOp = random() < 0.5 ? '+' : '-';
+  const questions = [];
+  for (let i = 0; i < 3; i++) {
+    const level = i < 2 ? base : Math.min(base + 1, LEVELS.length - 1);
+    const op = i === 1 ? (firstOp === '+' ? '-' : '+') : firstOp;
+    const q = makeQuestion(level, op, [...recent, ...questions.map(signature)], random);
+    questions.push(q);
+  }
+  return questions;
+}
+function createDay(state, date = dayKey(), random = Math.random) {
+  if (state.days[date]) return state.days[date];
+  const day = { date, level: state.level, current: 0, finished: false, questions: makeRound(state,state.level,random) };
+  state.days[date] = day;
+  return day;
+}
+function appendRound(state, day, random = Math.random) {
+  if (!day.finished || !day.questions.every(q=>q.done)) return false;
+  const previous=day.questions.slice(-3),score=previous.slice(0,2).filter(mastered).length;
+  let base=previous[0].level;
+  if (base < state.level) base=state.level;
+  else if (score===2) base=Math.min(base+1,LEVELS.length-1);
+  else if (score===0) base=Math.max(state.level,base-1);
+  const questions=makeRound(state,base,random);
+  day.current=day.questions.length;
+  day.questions.push(...questions);day.finished=false;
+  return true;
+}
+function submit(q, value) {
+  if (q.done) return 'done';
+  if (!/^\d{1,3}$/.test(value) || !integer(Number(value))) return 'invalid';
+  q.input = value;
+  q.attempts.push(Number(value));
+  if (Number(value) !== answer(q)) return 'wrong';
+  q.done = true;
+  return 'correct';
+}
+function reveal(q) { q.revealed = true; q.done = true; }
+function replaceQuestion(day, index, random = Math.random) {
+  const old = day.questions[index];
+  if (old.done) return old;
+  const q = makeQuestion(old.level, old.op, day.questions.map(signature), random);
+  // Keep an earlier error/reveal from becoming a new first-try success.
+  q.swaps = old.swaps + 1;
+  q.attempts = [...old.attempts];
+  day.questions[index] = q;
+  return q;
+}
+function validBoard(board) {
+  if (board === null) return true;
+  if (!board || !Array.isArray(board.items) || board.items.length > 1000 || !integer(board.serial, 1e9) || !integer(board.color, 3)) return false;
+  const ids = new Set();
+  return board.items.every(p => {
+    if (!p || !integer(p.id, 1e9) || ids.has(p.id) || !integer(p.g, 1e9) || !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
+      p.x < 0 || p.x > 640 || p.y < 0 || p.y > 640) return false;
+    ids.add(p.id);
+    return p.hole === true || integer(p.c, 3) || (Array.isArray(p.colors) && p.colors.length === 10 && p.colors.every(c => integer(c, 3)));
+  });
+}
+function validState(s) {
+  if (!s || s.version !== 1 || !integer(s.level, LEVELS.length-1) || typeof s.lastAdjustment !== 'string' ||
+    !s.days || typeof s.days !== 'object' || Array.isArray(s.days) || !validBoard(s.freeBoard)) return false;
+  return Object.entries(s.days).every(([key, d]) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d || d.date !== key || !integer(d.level, LEVELS.length-1) ||
+      typeof d.finished !== 'boolean' || !Array.isArray(d.questions) || d.questions.length<3 || d.questions.length%3!==0 || !integer(d.current,d.questions.length-1)) return false;
+    const questionsValid = d.questions.every(q => q && integer(q.a) && integer(q.b) && ['+', '-'].includes(q.op) &&
+      validExpression(q) && integer(answer(q)) && integer(q.level, LEVELS.length-1) && typeof q.input === 'string' && /^(\d{1,3})?$/.test(q.input) &&
+      Array.isArray(q.attempts) && q.attempts.every(n => integer(n)) && typeof q.revealed === 'boolean' &&
+      typeof q.done === 'boolean' && integer(q.swaps, 1e9) && validBoard(q.board) &&
+      (!q.done || q.revealed || q.attempts.at(-1) === answer(q)));
+    return questionsValid && (!d.finished || d.questions.every(q => q.done));
+  });
+}
+function validExpression(q) {
+  if (q.terms === undefined && q.operations === undefined) return true;
+  if (!Array.isArray(q.terms) || q.terms.length<3 || q.terms.length>4 || !q.terms.every(n=>integer(n)) ||
+    !Array.isArray(q.operations) || q.operations.length!==q.terms.length-1 || !q.operations.every(op=>['+','-'].includes(op)) ||
+    q.terms[0]!==q.a || q.terms[1]!==q.b || q.operations[0]!==q.op) return false;
+  let total=q.a;
+  for(let i=1;i<q.terms.length;i++) {
+    total=q.operations[i-1]==='+'?total+q.terms[i]:total-q.terms[i];
+    if(!integer(total))return false;
+  }
+  return true;
+}
+
+
+const $ = id => document.getElementById(id);
+
+const board = window.countingBoard || { capture: () => null, restore: () => true, idle: () => true };
+let state = freshState(), day = null, view = 'welcome', restoring = false, corrupt = false, stale = false;
+let feedback = '', feedbackKind = '';
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw !== null) {
+    const parsed = JSON.parse(raw);
+    if (!validState(parsed)) throw new Error('Invalid practice data');
+    state = upgradeState(parsed);
+  }
+} catch (error) {
+  corrupt = error instanceof SyntaxError || error.message === 'Invalid practice data';
+  storageNotice(corrupt ? '练习记录暂时无法读取，旧记录已保留。可在设置中导出备份。' : '浏览器无法保存记录，本次练习可能在关闭后丢失。');
+}
+function storageNotice(message) {
+  $('practice-storage').hidden = false;
+  $('practice-storage').textContent = message;
+}
+function persist() {
+  if (stale || corrupt) return;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch { storageNotice('这次进度未能保存。请在设置中导出记录，保留本次练习。'); }
+}
+function current() { return day?.questions[day.current]; }
+function rememberBoard() {
+  if (restoring || stale) return;
+  {
+    if (day && (view === 'question' || view === 'done')) current().board = board.capture();
+    else state.freeBoard = board.capture();
+  }
+  persist();
+}
+function restoreBoard(saved) {
+  restoring = true;
+  const result = board.restore(saved);
+  restoring = false;
+  return result;
+}
+function showQuestion(index, preserve = true) {
+  if (!board.idle()) return;
+  if (preserve) rememberBoard();
+  day.current = index;view = 'question';feedback = '';feedbackKind = '';
+  restoreBoard(current().board);
+  persist();render();
+}
+function displayEquation(q) {
+  if (!q.terms) return `${q.a} ${q.op === '+' ? '＋' : '−'} ${q.b} ＝`;
+  return q.terms.map((n,i)=>(i ? (q.operations[i-1]==='+'?'＋':'−') : '')+n).join(' ')+' ＝';
+}
+function render() {
+  $('practice-welcome').hidden = view !== 'welcome' && view !== 'free';
+  $('practice-question').hidden = view !== 'question';
+  $('practice-done').hidden = view !== 'done';
+  $('practice-return').hidden = !(day && view === 'free');
+  $('practice-start').hidden = !!day && view === 'free';
+  $('practice-start').disabled = corrupt || stale;
+  $('practice-next-round').disabled = corrupt || stale;
+  const offset=day ? Math.floor(day.current/3)*3 : 0;
+  const round=offset/3+1;
+  const picker=$('round-picker');picker.replaceChildren();
+  picker.hidden=!day || day.questions.length<=3;
+  if(day)for(let i=0;i<day.questions.length/3;i++) {
+    const option=document.createElement('option');option.value=String(i*3);option.textContent=`第 ${i+1} 组`;
+    option.selected=i===round-1;picker.append(option);
+  }
+  $('round-result-title').textContent=`第 ${round} 组完成了。`;
+  const steps = $('practice-progress');steps.replaceChildren();
+  for (let i = 0; i < 3; i++) {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.className = 'progress-step';
+    const index=offset+i;
+    const q = day?.questions[index];
+    const visited = day && (q.done || index <= day.questions.findIndex(t => !t.done) || day.finished);
+    button.disabled = !visited || stale;
+    button.setAttribute('aria-label', `第${i + 1}题，${i < 2 ? '巩固' : '挑战'}${q?.done ? '，已完成' : ''}`);
+    if (view === 'question' && day.current === index) button.setAttribute('aria-current', 'step');
+    button.classList.toggle('completed', !!q?.done);
+    const number = document.createElement('span');number.textContent = q?.done ? '✓' : String(i + 1);
+    const label = document.createElement('span');label.textContent = i < 2 ? '巩固' : '挑战';
+    button.append(number, label);button.onclick = () => showQuestion(index);
+    li.append(button);steps.append(li);
+  }
+  if (view !== 'question') return;
+  const q = current();
+  $('question-tag').textContent = `第 ${round} 组 · 第 ${day.current%3 + 1} 题 · ${day.current%3 < 2 ? '巩固' : '挑战'}`;
+  $('equation').textContent = displayEquation(q);
+  $('equation').dataset.terms=String(q.terms?.length||2);
+  $('answer').value = q.input;
+  $('answer').readOnly = q.done || stale;
+  $('answer').setAttribute('aria-invalid', feedbackKind === 'wrong' ? 'true' : 'false');
+  $('answer-form').classList.toggle('answered', q.done);
+  const message = feedback || (q.revealed ? `答案是 ${answer(q)}，再用棋子摆一摆。` : q.done ? '答对了！' : '');
+  $('answer-feedback').textContent = message;
+  $('answer-feedback').dataset.kind = feedbackKind || (q.done ? q.revealed ? 'revealed' : 'correct' : '');
+  $('answer-submit').textContent = q.done ? day.finished ? '回到挑战结果' : day.current%3 === 2 ? '完成这组三题' : '下一题 →' : '提交答案';
+  $('answer-submit').disabled = stale || (!q.done && !q.input);
+  $('answer-reveal').hidden = q.done;
+  $('question-swap').hidden = q.done;
+  $('keypad').classList.toggle('inactive', q.done);
+  for (const key of $('keypad').children) key.disabled = q.done || stale;
+}
+function updateInput(value) {
+  const q = current();
+  if (!q || q.done || stale || view !== 'question') return;
+  q.input = value.replace(/[^0-9]/g, '').slice(0, 3);
+  feedback = '';feedbackKind = '';persist();render();
+}
+for (const key of ['1','2','3','4','5','6','7','8','9','clear','0','back']) {
+  const button = document.createElement('button');button.type = 'button';
+  button.textContent = key === 'back' ? '⌫' : key === 'clear' ? '清除' : key;
+  button.setAttribute('aria-label', key === 'back' ? '删除一位' : key === 'clear' ? '清除答案' : `数字${key}`);
+  if (key === 'clear') button.className = 'key-clear';
+  button.onclick = () => {
+    const q = current();if (!q) return;
+    updateInput(key === 'clear' ? '' : key === 'back' ? q.input.slice(0,-1) : q.input + key);
+  };
+  $('keypad').append(button);
+}
+$('answer').addEventListener('input', e => updateInput(e.target.value));
+document.addEventListener('keydown', e => {
+  if (view !== 'question' || stale || $('settings-dialog').open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target === $('answer')) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault();updateInput(current().input + e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault();updateInput(current().input.slice(0,-1)); }
+  else if (e.key === 'Enter' && !e.target.closest('button, select, input, a')) { e.preventDefault();$('answer-form').requestSubmit(); }
+});
+$('practice-start').onclick = () => {
+  if (corrupt || stale || !board.idle()) return;
+  if ((view === 'free' || Object.keys(state.days).length === 0)) state.freeBoard = board.capture();
+  day = createDay(state);
+  showQuestion(day.current, false);
+};
+$('practice-next-round').onclick=()=>{
+  if(corrupt||stale||!day||!board.idle())return;
+  rememberBoard();
+  if(day.date!==dayKey())day=createDay(state);
+  else if(!appendRound(state,day))return;
+  showQuestion(day.current,false);
+};
+$('round-picker').onchange=e=>showQuestion(Number(e.target.value));
+$('answer-form').onsubmit = e => {
+  e.preventDefault();if (stale || !board.idle()) return;
+  const q = current();
+  if (q.done) {
+    rememberBoard();
+    if (day.questions.every(t => t.done)) {
+      day.finished = true;view = 'done';persist();render();
+    } else {
+      const next = day.questions.findIndex(t => !t.done);
+      showQuestion(next, false);
+    }
+    return;
+  }
+  const result = submit(q, q.input);
+  feedbackKind = result;
+  feedback = result === 'correct' ? '答对了！' : result === 'wrong' ? '再摆一摆，检查一下。' : '请输入0到100之间的整数。';
+  rememberBoard();render();
+  if (result === 'wrong' || result === 'invalid') { $('answer').focus({preventScroll:true});$('answer').select(); }
+};
+$('answer-reveal').onclick = () => {
+  if (stale || !current() || current().done) return;
+  reveal(current());feedback = '';rememberBoard();render();
+};
+$('question-swap').onclick = () => {
+  if (stale || !current() || current().done || !board.idle()) return;
+  replaceQuestion(day, day.current);restoreBoard(null);feedback = '';feedbackKind = '';persist();render();
+};
+$('practice-free').onclick = () => {
+  if (!board.idle()) return;
+  setCompact(false);
+  rememberBoard();view = 'free';restoreBoard(state.freeBoard);persist();render();
+};
+$('practice-return').onclick = () => {
+  if (!board.idle()) return;
+  rememberBoard();
+  if (day.finished) { view = 'done';render(); }
+  else showQuestion(day.current, false);
+};
+$('practice-settings').onclick = () => {
+  $('practice-level').value = String(state.level);
+  $('settings-save').disabled = stale || corrupt;
+  $('settings-dialog').showModal();
+};
+$('settings-save').onclick = () => {
+  const next = Number($('practice-level').value);
+  if (next !== state.level && !stale && !corrupt) {
+    state.level = next;state.lastAdjustment = dayKey();persist();
+  }
+};
+$('practice-export').onclick = () => {
+  const payload = { exportedAt: new Date().toISOString(), practice: state, board: board.capture() };
+  if (corrupt) {
+    try { payload.originalPractice = localStorage.getItem(STORAGE_KEY); } catch {}
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'}));
+  const link = document.createElement('a');link.href = url;link.download = `星轨棋盘-${dayKey()}.json`;link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+window.addEventListener('counting-board-change', e => {
+  if (!e.detail.saved) storageNotice('棋局未能保存，请在设置中导出备份。');
+  rememberBoard();
+});
+window.addEventListener('storage', e => {
+  if (e.key !== STORAGE_KEY) return;
+  stale = true;
+  storageNotice('另一页更新了练习记录，请刷新本页后继续。');
+  $('practice-storage').append(Object.assign(document.createElement('button'), {textContent:'刷新',onclick:()=>location.reload()}));
+  render();
+});
+window.addEventListener('pagehide', rememberBoard);
+function checkNewDay() {
+  if (day?.finished && day.date !== dayKey() && board.idle()) {
+    rememberBoard();view = 'welcome';day = null;restoreBoard(state.freeBoard);render();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rememberBoard();
+  else checkNewDay();
+});
+setInterval(checkNewDay, 30000);
+// Resume an unfinished earlier day before creating another set of three.
+day = state.days[dayKey()] || Object.values(state.days).filter(d => !d.finished).sort((a,b)=>b.date.localeCompare(a.date))[0] || null;
+if (day) {
+  view = day.finished ? 'done' : 'question';
+  restoreBoard(current().board);
+}
+render();
+
+function setCompact(compact) {
+  document.body.classList.toggle('questions-only',compact);
+  document.querySelector('main').classList.toggle('questions-layout',compact);
+  $('mode').textContent = compact ? '回到棋盘' : '只出题';
+  window.scrollTo(0,0);
+}
+$('mode').onclick = () => setCompact(!document.body.classList.contains('questions-only'));
+
+})();
+</script>
+</body></html>
